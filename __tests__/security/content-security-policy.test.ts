@@ -32,8 +32,8 @@ describe("buildContentSecurityPolicy", () => {
     expect(production.get("img-src")).toEqual(["'self'", "data:", "blob:", "https:"]);
   });
 
-  it("lets canvas-confetti run its animation in a worker built from a blob URL", () => {
-    expect(production.get("worker-src")).toEqual(["'self'", "blob:"]);
+  it("only allows workers from the app itself", () => {
+    expect(production.get("worker-src")).toEqual(["'self'"]);
   });
 
   it("blocks plugins, base tag hijacking and framing", () => {

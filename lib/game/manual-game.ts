@@ -1,7 +1,6 @@
 // lib/game/manual-game.ts
 
 import type { GameDetails } from "@/lib/types";
-import { buildPsthcGuideUrl } from "./guide-urls";
 
 /**
  * Games added by hand without a store match get an id in a range no store uses
@@ -32,18 +31,7 @@ export function isManualGameId(appId: number): boolean {
   return appId >= MANUAL_ID_BASE && appId < MANUAL_ID_BASE + MANUAL_ID_SPAN;
 }
 
-/** What the game page shows for a game added by hand: its name and guides searched by name, no achievements. */
+/** What the game page shows for a game added by hand: its name alone, no store page behind it. */
 export function manualGameDetails(appId: number, name: string): GameDetails {
-  return {
-    id: appId,
-    name,
-    headerImg: "",
-    totalAchievements: 0,
-    achievements: [],
-    guideLinks: {
-      steamGuidesUrl: "",
-      psthcUrl: buildPsthcGuideUrl(name),
-      youtubeUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} guide fr`)}`,
-    },
-  };
+  return { id: appId, name, headerImg: "" };
 }

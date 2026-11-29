@@ -12,7 +12,7 @@ export function getUserGameProgress(
   const db = getDb();
   const row = db
     .prepare(
-      `SELECT unlocked_ids_json, notes_json, pinned_ids_json, hunting_meta_json, last_played
+      `SELECT unlocked_ids_json, notes_json, last_played
        FROM user_game_progress
        WHERE user_id = ? AND app_id = ? AND platform = ?`
     )
@@ -32,27 +32,23 @@ export function saveUserGameProgress(
   const now = new Date().toISOString();
   const unlockedJson = JSON.stringify(progress.unlockedIds || []);
   const notesJson = JSON.stringify(progress.notes || {});
-  const pinnedJson = JSON.stringify(progress.pinnedIds || []);
-  const huntingMetaJson = progress.huntingMeta ? JSON.stringify(progress.huntingMeta) : null;
   const lastPlayed = progress.lastPlayed || now;
   const unlockedCount = progress.unlockedIds?.length || 0;
   const hadChecklist = (getUserGameProgress(userId, appId, platform)?.unlockedIds.length ?? 0) > 0;
 
   db.prepare(
     `INSERT INTO user_game_progress (
-       id, user_id, app_id, platform, unlocked_ids_json, notes_json, pinned_ids_json, hunting_meta_json, last_played, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       id, user_id, app_id, platform, unlocked_ids_json, notes_json, last_played, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(user_id, platform, app_id) DO UPDATE SET
        unlocked_ids_json = excluded.unlocked_ids_json,
        notes_json = excluded.notes_json,
-       pinned_ids_json = excluded.pinned_ids_json,
-       hunting_meta_json = excluded.hunting_meta_json,
        last_played = excluded.last_played,
        updated_at = excluded.updated_at`
-  ).run(crypto.randomUUID(), userId, appId, platform, unlockedJson, notesJson, pinnedJson, huntingMetaJson, lastPlayed, now);
+  ).run(crypto.randomUUID(), userId, appId, platform, unlockedJson, notesJson, lastPlayed, now);
 
   // Once a game has a checklist, it is the source of truth for its count. Without one, saving a
-  // note, a pin or a hunting override must not wipe the count imported from the platform.
+  // note must not wipe the count imported from the platform.
   if (unlockedCount > 0 || hadChecklist) {
     db.prepare(
       `UPDATE user_games SET unlocked_count = ? WHERE user_id = ? AND app_id = ? AND platform = ?`
@@ -82,7 +78,7 @@ export function getAllUserGameProgress(userId: string): Record<string, UserGameP
   const db = getDb();
   const rows = db
     .prepare(
-      `SELECT app_id, platform, unlocked_ids_json, notes_json, pinned_ids_json, hunting_meta_json, last_played
+      `SELECT app_id, platform, unlocked_ids_json, notes_json, last_played
        FROM user_game_progress WHERE user_id = ?`
     )
     .all(userId) as unknown as ProgressRow[];

@@ -4,22 +4,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import GameHeader, { type GameHeaderProps } from "@/components/game-header/GameHeader";
 import { ConfirmProvider } from "@/components/ui/confirm/ConfirmProvider";
-import type { GameHuntingMeta } from "@/lib/hunting/hunting.types";
 import { makeGameDetails } from "../../helpers/gameFixtures";
 import { manualGameId } from "@/lib/game/manual-game";
-
-const huntingMeta: GameHuntingMeta = {
-  difficultyRating: 3,
-  difficultyLabel: "Facile",
-  difficultyBadgeClass: "border-emerald-500",
-  estimatedHours: 12,
-  minPlaythroughs: 1,
-  missableCount: 0,
-  onlineCount: 0,
-  warningType: "none",
-  warningMessage: null,
-  isCustomOverride: false,
-};
 
 function renderHeader(overrides: Partial<GameHeaderProps> = {}) {
   const props: GameHeaderProps = {
@@ -39,12 +25,12 @@ function renderHeader(overrides: Partial<GameHeaderProps> = {}) {
 describe("GameHeader", () => {
   afterEach(cleanup);
 
-  it("shows the game name, playtime, achievement count and developers", () => {
+  it("shows the game name, playtime and developers, without achievements", () => {
     renderHeader({ playtimeHours: 30 });
 
     expect(screen.getByRole("heading", { name: "Portal 2" })).toBeTruthy();
     expect(screen.getByText("30 h jouées")).toBeTruthy();
-    expect(screen.getByText("51 succès")).toBeTruthy();
+    expect(screen.queryByText(/succès/)).toBeNull();
     expect(screen.getByText("Valve, Valve Seattle")).toBeTruthy();
   });
 
@@ -55,13 +41,11 @@ describe("GameHeader", () => {
     expect(screen.queryByText("•")).toBeNull();
   });
 
-  it("links to the guides and the Steam store", () => {
+  it("links to the Steam store only, not to achievement guides", () => {
     renderHeader();
 
-    expect(screen.getByRole("link", { name: /Guide PSTHC/ }).getAttribute("href")).toBe("https://example.test/psthc");
-    expect(screen.getByRole("link", { name: /Guides Steam/ }).getAttribute("href")).toBe("https://example.test/guides");
-    expect(screen.getByRole("link", { name: /YouTube FR/ }).getAttribute("href")).toBe("https://example.test/youtube");
     expect(screen.getByRole("link", { name: /Magasin Steam/ }).getAttribute("href")).toBe("https://store.steampowered.com/app/620");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
   it("goes back to the library when a back handler is given", () => {
@@ -161,11 +145,9 @@ describe("GameHeader", () => {
 
   it("links no Steam page for a game added by hand", () => {
     const id = manualGameId("Kirby Air Riders");
-    renderHeader({ game: { ...makeGameDetails(), id, guideLinks: { steamGuidesUrl: "", psthcUrl: "https://psthc.test", youtubeUrl: "https://yt.test" } }, platform: "switch" });
+    renderHeader({ game: { ...makeGameDetails(), id }, platform: "switch" });
 
-    expect(screen.queryByRole("link", { name: /Magasin Steam/ })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Guides Steam/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /Guide PSTHC/ })).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("shows the current status of an owned game", () => {
@@ -192,11 +174,5 @@ describe("GameHeader", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Retirer" }));
 
     await vi.waitFor(() => expect(onToggleOwned).toHaveBeenCalled());
-  });
-
-  it("shows the hunting meta when known", () => {
-    renderHeader({ huntingMeta });
-
-    expect(screen.getByText(/Difficulté : 3\/10/)).toBeTruthy();
   });
 });

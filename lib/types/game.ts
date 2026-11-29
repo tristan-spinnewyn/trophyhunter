@@ -1,10 +1,9 @@
 // lib/types/game.ts
 
 import type { GameStatus } from "../game-status/game-status.types";
-import type { GameHuntingOverride } from "../hunting/hunting.types";
 import type { PlatformType } from "./platform";
 
-export type { GameStatus, GameHuntingOverride };
+export type { GameStatus };
 
 export interface GameSearchResult {
   id: number;
@@ -24,6 +23,7 @@ export interface Achievement {
   notes?: string;
 }
 
+/** What the game page shows of a game, from its store page. */
 export interface GameDetails {
   id: number;
   name: string;
@@ -31,32 +31,11 @@ export interface GameDetails {
   shortDesc?: string;
   developers?: string[];
   publishers?: string[];
-  totalAchievements: number;
-  achievements: Achievement[];
-  unlockedIds?: string[];
-  achievementsSource?: string;
-  guideLinks: {
-    steamGuidesUrl: string;
-    psthcUrl: string;
-    youtubeUrl: string;
-  };
 }
-
-export type FilterStatus =
-  | "all"
-  | "locked"
-  | "unlocked"
-  | "missable"
-  | "hidden"
-  | "pinned";
-
-export type SortOrder = "default" | "rarity-asc" | "rarity-desc" | "name-asc";
 
 export interface UserGameProgress {
   unlockedIds: string[];
   notes: Record<string, string>;
-  pinnedIds?: string[];
-  huntingMeta?: GameHuntingOverride;
   lastPlayed?: string;
 }
 

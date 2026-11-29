@@ -1,14 +1,5 @@
 // lib/gog/game-details.services.ts
-import type { Achievement, OwnedGame } from "@/lib/types";
-import { getUserPlatformAccounts, saveUserGameProgress } from "@/lib/db";
-import { parseGogUsername } from "./identifier.services";
-import { parseGogGameAchievementsHtml } from "./parser.services";
-
-const DEFAULT_GOG_HEADERS: Readonly<Record<string, string>> = {
-  "User-Agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-  "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
-};
+import type { OwnedGame } from "@/lib/types";
 
 export async function fetchGogTokenGames(
   headers: Readonly<Record<string, string>>,
@@ -35,35 +26,5 @@ export async function fetchGogTokenGames(
   } catch (err: unknown) {
     if (err instanceof Error) return [];
     return [];
-  }
-}
-
-export async function getGogAchievementsForUser(
-  userId: string,
-  appId: number
-): Promise<Achievement[] | null> {
-  const accounts = getUserPlatformAccounts(userId);
-  const gogUsername = accounts.gog?.username;
-  if (!gogUsername) return null;
-
-  try {
-    const cleanUser = parseGogUsername(gogUsername);
-    const url = `https://www.gog.com/u/${encodeURIComponent(cleanUser)}/game/${appId}`;
-    const res = await fetch(url, { headers: DEFAULT_GOG_HEADERS, next: { revalidate: 120 } });
-    if (!res.ok) return null;
-
-    const html = await res.text();
-    const parsed = parseGogGameAchievementsHtml(html);
-    if (parsed.achievements.length === 0) return null;
-
-    saveUserGameProgress(userId, appId, "gog", {
-      unlockedIds: parsed.unlockedIds,
-      notes: {},
-    });
-
-    return parsed.achievements;
-  } catch (err: unknown) {
-    if (err instanceof Error) return null;
-    return null;
   }
 }

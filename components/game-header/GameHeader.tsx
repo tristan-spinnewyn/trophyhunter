@@ -3,8 +3,7 @@
 
 import type { CSSProperties } from "react";
 import { GameHeaderActions, GameHeaderBackButton } from "./GameHeaderActions";
-import { GameHeaderGuides } from "./GameHeaderGuides";
-import { GameHuntingMetaBar } from "../hunting/GameHuntingMetaBar";
+import { GameStoreLink } from "./GameStoreLink";
 import { GameStatusPicker } from "../game-status/GameStatusPicker";
 import { CompletionDateField } from "../game-status/CompletionDateField";
 import { GameReviewField } from "../game-status/GameReviewField";
@@ -18,7 +17,6 @@ import { getPortraitCoverUrl } from "@/lib/library/cover-image";
 import { resolveGameStatus } from "@/lib/game-status/game-status.services";
 import { fallBackThenHide } from "@/components/ui/coverFallback";
 import type { GameDetails, GameStatus, PlatformType } from "@/lib/types";
-import type { GameHuntingMeta, GameHuntingOverride } from "@/lib/hunting/hunting.types";
 
 export interface GameHeaderProps {
   readonly game: GameDetails;
@@ -40,8 +38,6 @@ export interface GameHeaderProps {
   /** Where the owner left off, offered while the game is in progress or paused. */
   readonly resumeNote?: string;
   readonly onSaveResumeNote?: (note: string | null) => void;
-  readonly huntingMeta?: GameHuntingMeta;
-  readonly onSaveHuntingOverride?: (override: GameHuntingOverride | undefined) => void;
   readonly onBackToLibrary?: () => void;
   /** Hours played, when the game is in the collection. */
   readonly playtimeHours?: number;
@@ -65,8 +61,6 @@ export default function GameHeader({
   onSaveReview,
   resumeNote,
   onSaveResumeNote,
-  huntingMeta,
-  onSaveHuntingOverride,
   onBackToLibrary,
   playtimeHours,
   onChangePlaytime,
@@ -107,7 +101,6 @@ export default function GameHeader({
           {!isTimedByHand && playtimeHours !== undefined && playtimeHours > 0 && (
             <span className="font-semibold text-paper">{playtimeHours} h jouées</span>
           )}
-          <span>{game.totalAchievements} succès</span>
         </p>
 
         <div className="col-span-2 space-y-3 sm:col-span-1">
@@ -129,9 +122,7 @@ export default function GameHeader({
         </div>
       </div>
 
-      {huntingMeta && <GameHuntingMetaBar meta={huntingMeta} onSaveOverride={onSaveHuntingOverride} />}
-
-      <GameHeaderGuides game={game} />
+      <GameStoreLink game={game} />
       </div>
     </header>
   );

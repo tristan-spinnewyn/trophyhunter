@@ -22,11 +22,9 @@ describe("manualGameId", () => {
 });
 
 describe("manualGameDetails", () => {
-  it("describes a game added by hand: its name, no achievements, guides searched by name", () => {
-    const details = manualGameDetails(manualGameId("Hollow Knight Silksong"), "Hollow Knight Silksong");
+  it("describes a game added by hand by its name alone", () => {
+    const id = manualGameId("Hollow Knight Silksong");
 
-    expect(details).toMatchObject({ name: "Hollow Knight Silksong", totalAchievements: 0, achievements: [], headerImg: "" });
-    expect(details.guideLinks.steamGuidesUrl).toBe("");
-    expect(details.guideLinks.youtubeUrl).toContain("Hollow%20Knight%20Silksong");
+    expect(manualGameDetails(id, "Hollow Knight Silksong")).toEqual({ id, name: "Hollow Knight Silksong", headerImg: "" });
   });
 });

@@ -1,14 +1,13 @@
 // __tests__/lib/steam/store-api.test.ts
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
-  fetchSteamAchievementsByAppId,
   searchSteamStoreFallback,
   fetchOwnedGamesFromSteamApi,
   resolveMissingGameNamesViaStore,
 } from "@/lib/steam/store-api";
 import type { DiscoveredGameData } from "@/lib/steam/types";
 import { requestUrl } from "../../helpers/networkGuard";
-import { jsonResponse, textResponse } from "../../helpers/responses";
+import { jsonResponse } from "../../helpers/responses";
 
 type Route = [prefix: string, respond: () => Response | Promise<Response>];
 
@@ -23,7 +22,6 @@ function routeFetch(routes: readonly Route[]) {
   });
 }
 
-const ACHIEVEMENTS_URL = "https://api.steampowered.com/IPlayerService/GetGameAchievements/";
 const STORE_SEARCH_URL = "https://store.steampowered.com/api/storesearch/";
 const APP_DETAILS_URL = "https://store.steampowered.com/api/appdetails";
 const OWNED_GAMES_URL = "https://api.steampowered.com/IPlayerService/GetOwnedGames/";
@@ -33,44 +31,13 @@ describe("lib/steam/store-api", () => {
     vi.restoreAllMocks();
   });
 
-  describe("fetchSteamAchievementsByAppId", () => {
-    it("returns the achievement schema when the API answers with a JSON list", async () => {
-      routeFetch([[ACHIEVEMENTS_URL, () => jsonResponse({ response: { achievements: [{ internal_name: "A1" }] } })]]);
-
-      await expect(fetchSteamAchievementsByAppId("570")).resolves.toEqual({
-        type: "schema",
-        list: [{ internal_name: "A1" }],
-      });
-    });
-
-    it("falls back to the raw body when it is not an achievement list", async () => {
-      routeFetch([[ACHIEVEMENTS_URL, () => textResponse("<html>stats</html>")]]);
-
-      await expect(fetchSteamAchievementsByAppId("570")).resolves.toEqual({
-        type: "html",
-        html: "<html>stats</html>",
-      });
-    });
-
-    it("returns null on an HTTP error or a network failure", async () => {
-      routeFetch([[ACHIEVEMENTS_URL, () => jsonResponse({}, 500)]]);
-      await expect(fetchSteamAchievementsByAppId("570")).resolves.toBeNull();
-
-      vi.restoreAllMocks();
-      routeFetch([[ACHIEVEMENTS_URL, () => Promise.reject(new Error("offline"))]]);
-      await expect(fetchSteamAchievementsByAppId("570")).resolves.toBeNull();
-    });
-  });
-
   describe("searchSteamStoreFallback", () => {
     const searchHit = () => jsonResponse({ items: [{ id: 292030, name: "The Witcher 3", tiny_image: "w3.jpg" }] });
-    const schema = () => jsonResponse({ response: { achievements: [{ internal_name: "A1" }] } });
 
-    it("returns the match, store details and achievements in full mode", async () => {
+    it("returns the match and store details in full mode", async () => {
       const fetchSpy = routeFetch([
         [STORE_SEARCH_URL, searchHit],
         [APP_DETAILS_URL, () => jsonResponse({ "292030": { data: { name: "The Witcher 3" } } })],
-        [ACHIEVEMENTS_URL, schema],
       ]);
 
       const result = await searchSteamStoreFallback("The Witcher® 3: Wild Hunt - Game of the Year Edition");
@@ -79,20 +46,16 @@ describe("lib/steam/store-api", () => {
         matchedAppId: "292030",
         matchedImage: "w3.jpg",
         gameInfo: { name: "The Witcher 3" },
-        achResult: { type: "schema", list: [{ internal_name: "A1" }] },
       });
       expect(requestUrl(fetchSpy.mock.calls[0][0])).toContain("term=The%20Witcher%203%3A%20Wild%20Hunt");
     });
 
     it("skips the store details request in fast mode", async () => {
-      const fetchSpy = routeFetch([
-        [STORE_SEARCH_URL, searchHit],
-        [ACHIEVEMENTS_URL, () => jsonResponse({}, 404)],
-      ]);
+      const fetchSpy = routeFetch([[STORE_SEARCH_URL, searchHit]]);
 
       const result = await searchSteamStoreFallback("The Witcher 3", true);
 
-      expect(result).toEqual({ matchedAppId: "292030", matchedImage: "w3.jpg", achResult: undefined });
+      expect(result).toEqual({ matchedAppId: "292030", matchedImage: "w3.jpg" });
       expect(fetchSpy.mock.calls.map(([input]) => requestUrl(input)).some((url) => url.startsWith(APP_DETAILS_URL))).toBe(false);
     });
 
@@ -100,7 +63,6 @@ describe("lib/steam/store-api", () => {
       routeFetch([
         [STORE_SEARCH_URL, searchHit],
         [APP_DETAILS_URL, () => Promise.reject(new Error("offline"))],
-        [ACHIEVEMENTS_URL, schema],
       ]);
 
       const result = await searchSteamStoreFallback("The Witcher 3");

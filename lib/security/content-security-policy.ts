@@ -20,8 +20,7 @@ export function buildContentSecurityPolicy({ isDevelopment }: { isDevelopment: b
     "img-src": ["'self'", "data:", "blob:", "https:"],
     "font-src": ["'self'", "data:"],
     "connect-src": ["'self'", ...(isDevelopment ? ["ws:"] : [])],
-    // canvas-confetti animates in a worker created from a blob URL; without this it fails silently.
-    "worker-src": ["'self'", "blob:"],
+    "worker-src": ["'self'"],
     "manifest-src": ["'self'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
