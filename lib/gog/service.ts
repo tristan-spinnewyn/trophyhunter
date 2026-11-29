@@ -4,9 +4,9 @@ import { GogSyncError, type GogSyncResult } from "./gog.types";
 import { parseGogUsername } from "./identifier.services";
 import { parseGogProfileHtml } from "./parser.services";
 import { fetchGogPublicGames } from "./games.services";
-import { fetchGogTokenGames, getGogAchievementsForUser } from "./game-details.services";
+import { fetchGogTokenGames } from "./game-details.services";
 
-export { GogSyncError, parseGogProfileHtml, parseGogUsername, getGogAchievementsForUser };
+export { GogSyncError, parseGogProfileHtml, parseGogUsername };
 export type { GogSyncResult };
 
 export async function fetchGogProfile(

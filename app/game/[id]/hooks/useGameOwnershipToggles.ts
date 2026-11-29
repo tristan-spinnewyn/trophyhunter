@@ -5,7 +5,6 @@ import type {
   GameDetails,
   GameStatus,
   OwnedGame,
-  UserGameProgress,
   User as UserType,
   PlatformType,
 } from "@/lib/types";
@@ -15,7 +14,6 @@ import { completionDateFromInput } from "@/lib/library/completion-date";
 interface UseGameOwnershipTogglesProps {
   readonly game: GameDetails | null;
   readonly activePlatform: PlatformType;
-  readonly progress: UserGameProgress;
   readonly currentUser: UserType | null;
   readonly favorites: number[];
   readonly setFavorites: (favs: number[]) => void;
@@ -26,7 +24,6 @@ interface UseGameOwnershipTogglesProps {
 export function useGameOwnershipToggles({
   game,
   activePlatform,
-  progress,
   currentUser,
   favorites,
   setFavorites,
@@ -67,8 +64,8 @@ export function useGameOwnershipToggles({
         name: game.name,
         headerImg: game.headerImg,
         platform: activePlatform,
-        totalAchievements: game.totalAchievements,
-        unlockedCount: progress.unlockedIds.length,
+        totalAchievements: 0,
+        unlockedCount: 0,
         addedAt: new Date().toISOString(),
         source: "manual",
         status: DEFAULT_GAME_STATUS,
@@ -84,8 +81,8 @@ export function useGameOwnershipToggles({
     name: existing?.name || current.name,
     headerImg: existing?.headerImg || current.headerImg,
     platform: activePlatform,
-    totalAchievements: existing?.totalAchievements || current.totalAchievements,
-    unlockedCount: Math.max(existing?.unlockedCount || 0, progress.unlockedIds.length),
+    totalAchievements: existing?.totalAchievements ?? 0,
+    unlockedCount: existing?.unlockedCount ?? 0,
     playtimeHours: existing?.playtimeHours,
     lastPlayed: existing?.lastPlayed,
     addedAt: existing?.addedAt || new Date().toISOString(),

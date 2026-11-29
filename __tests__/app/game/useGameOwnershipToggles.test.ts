@@ -7,9 +7,6 @@ const MOCK_GAME: GameDetails = {
   id: 420,
   name: "Outer Wilds",
   headerImg: "https://example.com/ow.jpg",
-  totalAchievements: 31,
-  achievements: [],
-  guideLinks: { steamGuidesUrl: "", psthcUrl: "", youtubeUrl: "" },
 };
 
 describe("useGameOwnershipToggles", () => {
@@ -25,7 +22,6 @@ describe("useGameOwnershipToggles", () => {
     const { handleToggleOwned, handleChangeGameStatus } = useGameOwnershipToggles({
       game: MOCK_GAME,
       activePlatform: "xbox",
-      progress: { unlockedIds: ["A1", "A2"], notes: {} },
       currentUser: null,
       favorites: [],
       setFavorites: setFavoritesMock,
@@ -39,7 +35,6 @@ describe("useGameOwnershipToggles", () => {
         appId: 420,
         platform: "xbox",
         status: "unsorted",
-        unlockedCount: 2,
       })
     );
 
@@ -80,7 +75,6 @@ describe("useGameOwnershipToggles", () => {
     const { handleChangeGameStatus } = useGameOwnershipToggles({
       game: MOCK_GAME,
       activePlatform: "gog",
-      progress: { unlockedIds: ["A1"], notes: {} },
       currentUser: null,
       favorites: [],
       setFavorites: vi.fn(),
@@ -120,7 +114,6 @@ describe("useGameOwnershipToggles finish date", () => {
     const hooks = useGameOwnershipToggles({
       game: MOCK_GAME,
       activePlatform: "steam",
-      progress: { unlockedIds: [], notes: {} },
       currentUser: null,
       favorites: [],
       setFavorites: vi.fn(),

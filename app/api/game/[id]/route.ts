@@ -4,9 +4,6 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { anonymousRateLimitResponse } from "@/lib/security/anonymous-rate-limit";
 import { getSteamGameDetails } from "@/lib/steam/game-details";
-import { getEpicAchievementsForUser } from "@/lib/epic/game-sync";
-import { getGogAchievementsForUser } from "@/lib/gog/service";
-import { getXboxAchievementsForUser } from "@/lib/xbox/game-details";
 import { isManualGameId, manualGameDetails } from "@/lib/game/manual-game";
 
 export async function GET(
@@ -24,7 +21,6 @@ export async function GET(
     const { searchParams } = new URL(request.url);
     const nameParam = searchParams.get("name")?.trim();
     const fastMode = searchParams.get("fast") === "1";
-    const platform = searchParams.get("platform")?.trim().toLowerCase();
 
     let authUser = null;
     try {
@@ -40,61 +36,8 @@ export async function GET(
     if (isManualGameId(numericAppId)) {
       return NextResponse.json(manualGameDetails(numericAppId, nameParam || `Jeu #${numericAppId}`));
     }
-    const isEpic = platform === "epic" && !!authUser;
-    const isGog = platform === "gog" && !!authUser;
-    const isXbox = platform === "xbox";
 
-    const [gameDetails, epicAchievements, gogAchievements] = await Promise.all([
-      getSteamGameDetails({
-        appId,
-        nameParam,
-        fastMode,
-        authUserId: isEpic || isGog || isXbox ? undefined : authUser?.id,
-      }),
-      isEpic
-        ? getEpicAchievementsForUser(authUser!.id, numericAppId, nameParam || "")
-        : Promise.resolve(null),
-      isGog
-        ? getGogAchievementsForUser(authUser!.id, numericAppId)
-        : Promise.resolve(null),
-    ]);
-
-    if (isXbox) {
-      const xboxResult = await getXboxAchievementsForUser(
-        authUser?.id,
-        numericAppId,
-        gameDetails.achievements
-      );
-      if (xboxResult && xboxResult.achievements.length > 0) {
-        return NextResponse.json({
-          ...gameDetails,
-          achievements: xboxResult.achievements,
-          totalAchievements: xboxResult.achievements.length,
-          unlockedIds: xboxResult.unlockedIds,
-          achievementsSource: "xbox",
-        });
-      }
-    }
-
-    if (epicAchievements && epicAchievements.length > 0) {
-      return NextResponse.json({
-        ...gameDetails,
-        achievements: epicAchievements,
-        totalAchievements: epicAchievements.length,
-        achievementsSource: "epic",
-      });
-    }
-
-    if (gogAchievements && gogAchievements.length > 0) {
-      return NextResponse.json({
-        ...gameDetails,
-        achievements: gogAchievements,
-        totalAchievements: gogAchievements.length,
-        achievementsSource: "gog",
-      });
-    }
-
-    return NextResponse.json(gameDetails);
+    return NextResponse.json(await getSteamGameDetails({ appId, nameParam, fastMode }));
   } catch (error: unknown) {
     console.error("Game API error:", error);
     return NextResponse.json(

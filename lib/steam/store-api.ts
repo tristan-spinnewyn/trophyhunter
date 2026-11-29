@@ -1,45 +1,12 @@
 // lib/steam/store-api.ts
 // HTTP calls to the Steam Web API and store search.
 import { cleanTitleForSearch, findBestSteamMatch } from "./game-metadata";
-import type { DiscoveredGameData, SteamSchemaAchievement, SteamStoreGameInfo } from "./types";
-
-export type AchFetchResult =
-  | { type: "schema"; list: SteamSchemaAchievement[] }
-  | { type: "html"; html: string }
-  | null;
-
-export async function fetchSteamAchievementsByAppId(steamAppId: string): Promise<AchFetchResult> {
-  try {
-    const r = await fetch(
-      `https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/?appid=${steamAppId}&language=french`,
-      {
-        headers: {
-          Cookie: "Steam_Language=french; mature_content=1; birthtime=568022401; lastagecheckage=1-January-1990",
-          "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        },
-        next: { revalidate: 600 },
-      }
-    );
-    if (!r.ok) return null;
-    const text = await r.text();
-    try {
-      const json = JSON.parse(text);
-      if (Array.isArray(json?.response?.achievements)) {
-        return { type: "schema", list: json.response.achievements };
-      }
-    } catch {}
-    return { type: "html", html: text };
-  } catch {
-    return null;
-  }
-}
+import type { DiscoveredGameData, SteamStoreGameInfo } from "./types";
 
 export async function searchSteamStoreFallback(nameParam: string, fastMode = false): Promise<{
   matchedAppId?: string;
   matchedImage?: string;
   gameInfo?: SteamStoreGameInfo;
-  achResult?: AchFetchResult;
 }> {
   try {
     const cleanSearchName = cleanTitleForSearch(nameParam);
@@ -57,27 +24,18 @@ export async function searchSteamStoreFallback(nameParam: string, fastMode = fal
     const effectiveAppId = String(bestMatch.id);
 
     if (fastMode) {
-      const achResult = await fetchSteamAchievementsByAppId(effectiveAppId);
-      return {
-        matchedAppId: effectiveAppId,
-        matchedImage: bestMatch.tiny_image,
-        achResult: achResult || undefined,
-      };
+      return { matchedAppId: effectiveAppId, matchedImage: bestMatch.tiny_image };
     }
 
-    const [storeRes, achResult] = await Promise.all([
-      fetch(`https://store.steampowered.com/api/appdetails?appids=${effectiveAppId}&l=french&cc=fr`, {
-        headers: { "Accept-Language": "fr-FR,fr;q=0.9" },
-        next: { revalidate: 3600 },
-      }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetchSteamAchievementsByAppId(effectiveAppId),
-    ]);
+    const storeRes = await fetch(`https://store.steampowered.com/api/appdetails?appids=${effectiveAppId}&l=french&cc=fr`, {
+      headers: { "Accept-Language": "fr-FR,fr;q=0.9" },
+      next: { revalidate: 3600 },
+    }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
     return {
       matchedAppId: effectiveAppId,
       matchedImage: bestMatch.tiny_image,
       gameInfo: storeRes?.[effectiveAppId]?.data,
-      achResult: achResult || undefined,
     };
   } catch {
     return {};

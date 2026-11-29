@@ -1,11 +1,11 @@
-// __tests__/db/progress-hunting.test.ts
+// __tests__/db/progress-mapper.test.ts
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { runDatabaseMigrations } from "@/lib/db/migrations";
 import { parseProgressRow } from "@/lib/db/progress-mapper";
 
-describe("migrations and progress-mapper hunting edge cases", () => {
+describe("migrations and progress-mapper edge cases", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -31,10 +31,8 @@ describe("migrations and progress-mapper hunting edge cases", () => {
     const fallback = parseProgressRow({
       unlocked_ids_json: "{invalid",
       notes_json: "{}",
-      pinned_ids_json: "[]",
-      hunting_meta_json: null,
       last_played: null,
     });
-    expect(fallback).toEqual({ unlockedIds: [], notes: {}, pinnedIds: [] });
+    expect(fallback).toEqual({ unlockedIds: [], notes: {} });
   });
 });

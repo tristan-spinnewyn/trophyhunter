@@ -1,20 +1,6 @@
 // app/game/[id]/hooks/fetchGameData.ts
 
-import type { GameDetails, UserGameProgress, PlatformType } from "@/lib/types";
-
-export async function fetchRemoteUserProgress(
-  appId: number,
-  platform: PlatformType
-): Promise<UserGameProgress | null> {
-  try {
-    const progRes = await fetch(`/api/user/progress?appId=${appId}&platform=${platform}`);
-    if (progRes.ok) {
-      const progData = await progRes.json();
-      return progData?.progress || null;
-    }
-  } catch {}
-  return null;
-}
+import type { GameDetails, PlatformType } from "@/lib/types";
 
 export async function fetchGameDetailsApi(
   appId: number,
@@ -28,7 +14,7 @@ export async function fetchGameDetailsApi(
 
   const res = await fetch(`/api/game/${appId}${queryString}`);
   if (!res.ok) {
-    throw new Error("Impossible de récupérer les succès du jeu.");
+    throw new Error("Impossible de charger le jeu.");
   }
   return res.json();
 }
